@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
+import { Link } from 'react-router-dom'
 import { fmtRange } from '../../data/format'
 import { eventStore } from '../../data/store'
 import { describeGroups, type CalendarEvent } from '../../data/types'
@@ -19,13 +20,14 @@ function Rows({ items, past }: { items: CalendarEvent[]; past?: boolean }) {
             </span>
           </span>
           <span className="muted" style={{ textAlign: 'right', maxWidth: '45%' }}>{describeGroups(a.youthGroups ?? [])}</span>
+          <Link className="button" to={`/schedule?open=setup-youth-activities&editActivity=${a.id}`} aria-label={`Edit ${a.title}`}>Edit</Link>
         </li>
       ))}
     </ul>
   )
 }
 
-// Read-only list of youth activities, upcoming first and then past; they are added and edited under Schedule.
+// Youth activities, upcoming first and then past. Edit opens the activity's form under Schedule.
 export default function YouthActivities({ upcoming, past }: { upcoming: CalendarEvent[]; past: CalendarEvent[] }) {
   return (
     <div className="fold-pad">
