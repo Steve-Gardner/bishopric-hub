@@ -45,6 +45,7 @@ export interface ScriptAnswers {
   stakeBusiness: boolean
   stakeWho: string // who has the stake business, if known
   babyBlessings: boolean
+  primaryProgram?: boolean // the Primary children have the speakers' time
   fastSunday?: boolean // overrides what the Conducting Schedule says about this Sunday
   bishopAbsent?: boolean // set when a counselor conducts: the first counselor then presides
   firstAbsent?: boolean // ...and when he is away too, the second counselor
@@ -344,7 +345,7 @@ export function buildScript(input: ScriptInput): Block[] {
   if (stake) {
     if (baby) babySection()
     out.push({ kind: 'heading', text: 'Stake Business' })
-    out.push({ kind: 'say', text: `Following the stake business, ${sacramentLine.replace(/^We/, 'we')}` })
+    out.push({ kind: 'say', text: `${a.stakeWho.trim() || BLANK} has some items of stake business. Following the stake business, ${sacramentLine.replace(/^We/, 'we')}` })
     out.push({ kind: 'say', text: stakeLine })
     out.push({ kind: 'cue', text: 'Bishopric member stands up after the stake business' })
     out.push({ kind: 'heading', text: 'Sacrament Hymn & Sacrament' })
@@ -373,6 +374,10 @@ export function buildScript(input: ScriptInput): Block[] {
     out.push({ kind: 'cue', text: 'Bishopric member shares testimony' })
     out.push({ kind: 'say', text: `Brothers and Sisters, the time is now yours to share your testimonies of the Savior and His gospel. We will go until about ${FAST_SUNDAY_END}.` })
     out.push({ kind: 'cue', text: 'Bishopric member sits down' })
+  } else if (a.primaryProgram) {
+    out.push({ kind: 'heading', text: 'Speakers and Music' })
+    out.push({ kind: 'cue', text: 'Bishopric member stands up after the sacrament' })
+    out.push({ kind: 'say', text: 'Thank you. Today is our primary program and we\u2019re excited to hear from the primary children. We invite the primary children and their teachers and leaders to come to the stand at this time.' })
   } else {
     const items = program.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'musical', 'choir'].includes(e.role))
     out.push({ kind: 'heading', text: 'Speakers and Music' })

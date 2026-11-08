@@ -435,6 +435,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
             </div>
           )}
           <label className="wiz-check"><input type="checkbox" checked={fast} onChange={(ev) => set('fastSunday', ev.target.checked)} /> Fast and testimony meeting</label>
+          {!fast && <label className="wiz-check"><input type="checkbox" checked={!!answers.primaryProgram} onChange={(ev) => set('primaryProgram', ev.target.checked)} /> Primary program</label>}
           <label className="wiz-check"><input type="checkbox" checked={answers.babyBlessings} onChange={(ev) => set('babyBlessings', ev.target.checked)} /> Baby blessing</label>
           {answers.babyBlessings && (
             <div className="baby-names">
@@ -479,6 +480,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
           )}
 
           <h3 className="wiz-section">Prayers and Speakers</h3>
+          {!fast && answers.primaryProgram && movable.length > 0 && <p className="muted small">Primary program: speakers and musical numbers are left out of the script.</p>}
           {fast && movable.length > 0 && <p className="muted small">Fast Sunday: speakers and musical numbers are left out of the script.</p>}
           {sorted.length === 0 && <p className="muted small">Nothing on the program yet. Add prayers and speakers on the Sacrament tab.</p>}
           {(() => {
