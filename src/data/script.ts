@@ -334,25 +334,25 @@ export function buildScript(input: ScriptInput): Block[] {
     }
   }
 
-  // Stake business: the time is turned over, and the bishopric member stands back up afterwards.
-  if (stake) {
-    out.push({ kind: 'heading', text: 'Stake Business' })
-    out.push({ kind: 'say', text: stakeLine })
-    out.push({ kind: 'cue', text: 'Bishopric member stands up after the stake business' })
-  }
-
-  // Baby blessing
-  if (baby) {
+  // The sacrament is announced as soon as the last thing before it is done. When there is stake business, that is
+  // announced first, before the time is turned over, so a baby blessing comes ahead of it.
+  const sacramentLine = `We will prepare to remember the Savior through the sacrament by singing ${hymnText(a.sacramentHymn)}.`
+  const babySection = () => {
     out.push({ kind: 'heading', text: 'Baby Blessing' })
     out.push({ kind: 'say', text: baby })
   }
-
-  // Sacrament: the hymn is announced right after whatever came before it, with no pause.
-  out.push({ kind: 'heading', text: 'Sacrament Hymn & Sacrament' })
-  out.push({
-    kind: 'say',
-    text: `${stake && !baby ? 'Following the stake business, we' : 'We'} will prepare to remember the Savior through the sacrament by singing ${hymnText(a.sacramentHymn)}.`,
-  })
+  if (stake) {
+    if (baby) babySection()
+    out.push({ kind: 'heading', text: 'Stake Business' })
+    out.push({ kind: 'say', text: `Following the stake business, ${sacramentLine.replace(/^We/, 'we')}` })
+    out.push({ kind: 'say', text: stakeLine })
+    out.push({ kind: 'cue', text: 'Bishopric member stands up after the stake business' })
+    out.push({ kind: 'heading', text: 'Sacrament Hymn & Sacrament' })
+  } else {
+    if (baby) babySection()
+    out.push({ kind: 'heading', text: 'Sacrament Hymn & Sacrament' })
+    out.push({ kind: 'say', text: sacramentLine })
+  }
   out.push({ kind: 'sub', text: 'Blessing on the bread' })
   out.push({
     kind: 'say',
