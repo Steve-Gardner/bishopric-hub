@@ -82,6 +82,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
   const [manual, setManual] = useState<Block[] | null>(null)
   const [editing, setEditing] = useState(false)
   const [pane, setPane] = useState<'form' | 'script'>('form') // which half shows on a narrow screen; wide screens show both
+  const [reading, setReading] = useState(false) // wide screens: hide the setup and give the script the whole sheet in larger type
 
   useEffect(() => {
     let alive = true
@@ -278,10 +279,11 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
 
   return createPortal(
     <div className="modal script-modal" onClick={onClose}>
-      <div className="sheet script-sheet" role="dialog" aria-modal="true" aria-label="Conducting script" onClick={(ev) => ev.stopPropagation()}>
+      <div className={`sheet script-sheet${reading ? ' script-reading' : ''}`} role="dialog" aria-modal="true" aria-label="Conducting script" onClick={(ev) => ev.stopPropagation()}>
         <div className="script-tools no-print">
           <h2>Conducting Script · {format(parseISO(date), 'MMM d')}</h2>
           <div className="row actions">
+            <button className="wide-only" aria-pressed={reading} onClick={() => setReading(!reading)}>{reading ? 'Show setup' : 'Script only'}</button>
             <button className="primary" onClick={() => window.print()}>Print / Save PDF</button>
             <button onClick={onClose}>Close</button>
           </div>

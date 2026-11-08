@@ -687,12 +687,21 @@ button.board-meeting { width: 100%; text-align: left; cursor: pointer; font: inh
 .script-body { flex: 1; min-height: 0; overflow: auto; }
 .script-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
 .script-tabs button { flex: 1; }
+.wide-only { display: none; }
 .script-body.show-form .script-column, .script-body.show-script .script-wizard { display: none; }
 @media (min-width: 960px) {
   .script-sheet { max-width: 1240px; }
   .script-tabs { display: none; }
   .script-body, .script-body.show-form, .script-body.show-script { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; overflow: hidden; }
   .script-body .script-wizard, .script-body .script-column { display: block !important; overflow: auto; max-height: 100%; margin: 0; }
+  .wide-only { display: inline-block; }
+  .script-sheet.script-reading { max-width: 1240px; }
+  .script-reading .script-body, .script-reading .script-body.show-form, .script-reading .script-body.show-script { grid-template-columns: minmax(0, 1fr); }
+  .script-reading .script-body .script-wizard { display: none !important; }
+  .script-reading .script-column { padding: 0 2vw; }
+  .script-reading .script-page { font-size: 1.6rem; line-height: 1.6; }
+  .script-reading .script-heading { font-size: 1.3rem; margin-top: 26px; }
+  .script-reading .script-page textarea.script-edit { font-size: inherit; }
 }
 .script-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .script-tools h2 { margin: 0; }
@@ -714,7 +723,9 @@ button.board-meeting { width: 100%; text-align: left; cursor: pointer; font: inh
   .script-modal { position: static !important; background: none !important; display: block !important; }
   .script-body, .script-body * { overflow: visible !important; }
   .script-body { display: block !important; }
-  .script-column { display: block !important; }
+  .script-column { display: block !important; padding: 0 !important; }
+  .script-reading .script-page { font-size: 1rem !important; }
+  .script-reading .script-heading { font-size: .95rem !important; }
   .script-sheet { max-height: none !important; overflow: visible !important; display: block !important; padding: 0 !important; max-width: none !important; border-radius: 0 !important; background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }
   .script-gap { background: none; border: 1px solid #000; }
