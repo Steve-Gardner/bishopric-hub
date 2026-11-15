@@ -314,9 +314,11 @@ export function buildScript(input: ScriptInput): Block[] {
   const sustainings = lines(a.sustainings ?? '')
   const stake = a.stakeBusiness
   const baby = a.babyBlessings ? babyAnnouncement(a.babies.map(asBaby)) : ''
-  const stakeLine = `We will now turn the time over to ${a.stakeWho.trim() || BLANK} for Stake Business.`
   if (releases.length || sustainings.length) {
     out.push({ kind: 'heading', text: 'Ward Business' })
+    const count = releases.length + sustainings.length
+    const items = count === 1 ? 'one item' : count === 2 ? 'a couple items' : 'a few items'
+    out.push({ kind: 'say', text: `We ${announcements.length ? 'also ' : ''}have ${items} of ward business:` })
     if (releases.length) {
       const one = isOne(releases)
       out.push({ kind: 'say', text: one ? 'The following individual has been released:' : 'The following individuals have been released:' })
@@ -346,8 +348,6 @@ export function buildScript(input: ScriptInput): Block[] {
     if (baby) babySection()
     out.push({ kind: 'heading', text: 'Stake Business' })
     out.push({ kind: 'say', text: `${a.stakeWho.trim() || BLANK} has some items of stake business. Following the stake business, ${sacramentLine.replace(/^We/, 'we')}` })
-    out.push({ kind: 'say', text: stakeLine })
-    out.push({ kind: 'cue', text: 'Bishopric member stands up after the stake business' })
     out.push({ kind: 'heading', text: 'Sacrament Hymn & Sacrament' })
   } else {
     if (baby) babySection()
@@ -367,20 +367,23 @@ export function buildScript(input: ScriptInput): Block[] {
       'O God, the Eternal Father, we ask thee in the name of thy Son, Jesus Christ, to bless and sanctify this water to the souls of all those who drink of it, that they may do it in remembrance of the blood of thy Son, which was shed for them; that they may witness unto thee, O God, the Eternal Father, that they do always remember him, that they may have his Spirit to be with them. Amen.',
   })
 
-  // Speakers and music: or, on a fast Sunday, testimonies.
+  // Speakers and music: or, on a fast Sunday, testimonies. Without testimonies the closing is part of the same
+  // section, so the bishopric member stays standing through to the end of the meeting.
+  const speakersHeading = 'Speakers, Music, and Closing'
   if (input.fastSunday) {
     out.push({ kind: 'heading', text: 'Testimonies' })
+    out.push({ kind: 'cue', text: 'Bishopric member stands up after the sacrament' })
     out.push({ kind: 'say', text: 'Thank you.' })
     out.push({ kind: 'cue', text: 'Bishopric member shares testimony' })
     out.push({ kind: 'say', text: `Brothers and Sisters, the time is now yours to share your testimonies of the Savior and His gospel. We will go until about ${FAST_SUNDAY_END}.` })
     out.push({ kind: 'cue', text: 'Bishopric member sits down' })
   } else if (a.primaryProgram) {
-    out.push({ kind: 'heading', text: 'Speakers and Music' })
+    out.push({ kind: 'heading', text: speakersHeading })
     out.push({ kind: 'cue', text: 'Bishopric member stands up after the sacrament' })
     out.push({ kind: 'say', text: 'Thank you. Today is our primary program and we\u2019re excited to hear from the primary children. We invite the primary children and their teachers and leaders to come to the stand at this time.' })
   } else {
     const items = program.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'musical', 'choir'].includes(e.role))
-    out.push({ kind: 'heading', text: 'Speakers and Music' })
+    out.push({ kind: 'heading', text: speakersHeading })
     if (!items.length) {
       out.push({ kind: 'cue', text: 'No speakers or music on the program yet' })
     } else {
@@ -411,7 +414,10 @@ export function buildScript(input: ScriptInput): Block[] {
   }
 
   // Closing
-  out.push({ kind: 'heading', text: 'Closing' })
+  if (input.fastSunday) {
+    out.push({ kind: 'heading', text: 'Closing' })
+    out.push({ kind: 'cue', text: 'Bishopric member stands up after the testimonies' })
+  }
   const hymnShort = (h: HymnAnswer) => {
     const num = h.number.trim().replace(/^#/, '')
     return [num ? `#${num}` : '#[#]', h.title.trim() || '[Hymn Title]'].join(', ')
