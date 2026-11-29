@@ -277,6 +277,15 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
   const standard = buildScript({ date, fastSunday: fast, conductorRole, counselors: { first: nameIn(1), second: nameIn(2) }, answers: { ...answers, ...merged, presiding }, conducting: ROLES.some((r) => r.label === conducting) ? '' : conducting, entries: sorted, people: named })
   const blocks = manual ?? standard
 
+  // The browser names a saved PDF after the page title, so the title is the date and script while printing.
+  const printScript = () => {
+    const before = document.title
+    document.title = `${date} Sacrament Meeting Script`
+    const restore = () => { document.title = before; window.removeEventListener('afterprint', restore) }
+    window.addEventListener('afterprint', restore)
+    window.print()
+  }
+
   return createPortal(
     <div className="modal script-modal" onClick={onClose}>
       <div className={`sheet script-sheet${reading ? ' script-reading' : ''}`} role="dialog" aria-modal="true" aria-label="Conducting script" onClick={(ev) => ev.stopPropagation()}>
@@ -284,7 +293,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
           <h2>Conducting Script · {format(parseISO(date), 'MMM d')}</h2>
           <div className="row actions">
             <button className="wide-only" aria-pressed={reading} onClick={() => setReading(!reading)}>{reading ? 'Show setup' : 'Script only'}</button>
-            <button className="primary" onClick={() => window.print()}>Print / Save PDF</button>
+            <button className="primary" onClick={printScript}>Print / Save PDF</button>
             <button onClick={onClose}>Close</button>
           </div>
         </div>

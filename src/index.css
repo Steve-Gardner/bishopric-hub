@@ -731,6 +731,8 @@ button.board-meeting { width: 100%; text-align: left; cursor: pointer; font: inh
   .script-reading .script-heading { font-size: .95rem !important; }
   .script-sheet { max-height: none !important; overflow: visible !important; display: block !important; padding: 0 !important; max-width: none !important; border-radius: 0 !important; background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }
+  /* On a wide page the setup is a grid column that would otherwise outrank no-print */
+  .script-sheet .script-body .script-wizard, .script-sheet .script-tabs { display: none !important; }
   .script-gap { background: none; border: 1px solid #000; }
   .script-heading { border-color: #000; break-after: avoid; }
 }
