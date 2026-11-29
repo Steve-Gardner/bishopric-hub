@@ -721,6 +721,8 @@ button.board-meeting { width: 100%; text-align: left; cursor: pointer; font: inh
 .script-gap { background: #ffe58a; color: #000; padding: 0 3px; border-radius: 3px; }
 @media print {
   #root { display: none !important; }
+  /* The popup holds the page still with a fixed, clipped body; on paper that cuts the script off after one page */
+  html, body, body.modal-open { position: static !important; overflow: visible !important; height: auto !important; width: auto !important; top: auto !important; }
   .script-modal { position: static !important; background: none !important; display: block !important; }
   .script-body, .script-body * { overflow: visible !important; }
   .script-body { display: block !important; }
