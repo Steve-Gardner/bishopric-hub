@@ -52,6 +52,8 @@ export interface ScriptAnswers {
   secondAbsent?: boolean
   dyslexic?: boolean // print in the dyslexia-friendly font; absent means on when the bishop conducts
   babies: Baby[] // the children being blessed; anything left blank prints as a blank to write in
+  releaseTitle?: string // Brother or Sister, when one person is released: for his/her
+  sustainTitle?: string // the same for one person being sustained
   titles: Record<string, string> // how to address a person, by entry id: Brother, Sister, President, or '' to say the name as entered
 }
 
@@ -137,20 +139,22 @@ const hasTitle = (name: string) => /^(brother|sister|elder|patriarch|president|b
 
 // The title a person is addressed with unless someone chose another: known for youth (from their group) and for
 // visitors entered with a title; otherwise undefined, because it can't be worked out from a name.
-export function defaultTitle(name: string, group?: 'young-men' | 'young-women', affiliation?: string): string | undefined {
+export function defaultTitle(name: string, group?: 'young-men' | 'young-women', affiliation?: string, memberTitle?: string): string | undefined {
   if (affiliation && /high/i.test(affiliation)) return HIGH_COUNCILOR
   if (group) return group === 'young-men' ? 'Brother' : 'Sister'
+  if (memberTitle) return memberTitle
   return hasTitle(name) ? '' : undefined
 }
 
 // "Pat Lee as Primary Teacher" -> "Pat Lee". One line can name more than one person ("Pat and Chris Lee as ...").
-const nameOf = (line: string) => line.split(/\s+as\s+/i)[0].trim() || 'this individual'
-const isOne = (items: string[]) => items.length === 1 && !/,|\band\b|&/i.test(nameOf(items[0]))
+export const nameOf = (line: string) => line.split(/\s+as\s+/i)[0].trim() || 'this individual'
+export const isOne = (items: string[]) => items.length === 1 && !/,|\band\b|&/i.test(nameOf(items[0]))
 
 export interface ProgramPerson {
   entry: SacramentEntry
   name: string
   group?: 'young-men' | 'young-women'
+  title?: string // from the directory
 }
 
 export type ConductorRole = 'bishop' | 'first' | 'second' | 'other'
@@ -173,7 +177,7 @@ function said(input: ScriptInput, e: SacramentEntry, seen: Set<string>): string 
   const p = input.people[e.id]
   const name = (p?.name || e.details?.name || '').trim()
   if (!name) return '[Name]'
-  const title = input.answers.titles[e.id] ?? defaultTitle(name, p?.group, e.details?.affiliation)
+  const title = input.answers.titles[e.id] ?? defaultTitle(name, p?.group, e.details?.affiliation, p?.title)
   if (!title) return name
   if (title === HIGH_COUNCILOR) {
     const bare = stripTitle(name)
@@ -226,7 +230,7 @@ export function buildScript(input: ScriptInput): Block[] {
   for (const e of program) {
     const p = input.people[e.id]
     const name = stripTitle((p?.name || e.details?.name || '').trim())
-    if (!name || (a.titles[e.id] ?? defaultTitle(name, p?.group, e.details?.affiliation)) !== HIGH_COUNCILOR) continue
+    if (!name || (a.titles[e.id] ?? defaultTitle(name, p?.group, e.details?.affiliation, p?.title)) !== HIGH_COUNCILOR) continue
     if (entered.some((x) => sameName(x, name))) continue
     entered.push(name)
     const leader = STAKE_LEADERS.find((l) => l.position === 'high' && sameName(l.name, name))
@@ -324,7 +328,8 @@ export function buildScript(input: ScriptInput): Block[] {
       out.push({ kind: 'say', text: one ? 'The following individual has been released:' : 'The following individuals have been released:' })
       out.push({ kind: 'list', items: releases })
       // A single person is named instead of saying his or her, so no one's gender has to be asked.
-      out.push({ kind: 'say', text: `Those who wish to express their thanks for ${one ? `${nameOf(releases[0])}'s` : 'their'} service, please manifest it by the uplifted hand.` })
+      const his = !one ? 'their' : a.releaseTitle === 'Brother' ? 'his' : a.releaseTitle === 'Sister' ? 'her' : 'his/her'
+      out.push({ kind: 'say', text: `Those who wish to express their thanks for ${his} service, please manifest it by the uplifted hand.` })
     }
     if (sustainings.length) {
       const one = isOne(sustainings)
@@ -333,7 +338,7 @@ export function buildScript(input: ScriptInput): Block[] {
         text: one ? 'Would the following individual please stand. We have extended a calling to:' : 'Would the following individuals please stand when their names are called. We have extended callings to:',
       })
       out.push({ kind: 'list', items: sustainings })
-      out.push({ kind: 'say', text: `Those in favor of sustaining ${one ? nameOf(sustainings[0]) : 'them'} may show it by the uplifted hand (Pause). Those opposed, if any, may do so (Pause).` })
+      out.push({ kind: 'say', text: `Those in favor of sustaining ${!one ? 'them' : a.sustainTitle === 'Brother' ? 'him' : a.sustainTitle === 'Sister' ? 'her' : 'him/her'} may show it by the uplifted hand (Pause). Those opposed, if any, may do so (Pause).` })
     }
   }
 

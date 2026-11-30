@@ -7,8 +7,8 @@ import ReorderList from '../../components/ReorderList'
 import { ROLES } from '../../data/roles'
 import { ROLE_LABEL, describeEntry, nextOrder, sortEntries, youthByLastSpoke } from '../../data/sacrament'
 import { conflictFor, lookupPerson, placeEntry, resolvePerson, type Who } from '../../data/sacramentPeople'
-import { HIGH_COUNCILOR, POSITIONS, STAKE_LEADERS, TITLES, YOUTH_SPEAKER, buildScript, emptyBaby, emptyVisitor, defaultAnswers, RELATIONS, defaultTitle, type Baby, type Block, type ConductorRole, type HymnAnswer, type ScriptAnswers, type Visitor } from '../../data/script'
-import { listStore, sacramentStore, settingStore } from '../../data/store'
+import { HIGH_COUNCILOR, POSITIONS, STAKE_LEADERS, TITLES, YOUTH_SPEAKER, buildScript, emptyBaby, emptyVisitor, defaultAnswers, RELATIONS, defaultTitle, isOne, nameOf, type Baby, type Block, type ConductorRole, type HymnAnswer, type ScriptAnswers, type Visitor } from '../../data/script'
+import { listStore, memberStore, sacramentStore, settingStore } from '../../data/store'
 import type { Member, SacramentEntry, SacramentRole, Youth } from '../../data/types'
 
 interface Props {
@@ -129,11 +129,12 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
 
   const sorted = useMemo(() => sortEntries(entries), [entries])
   const named = useMemo(() => {
-    const people: Record<string, { entry: SacramentEntry; name: string; group?: 'young-men' | 'young-women' }> = {}
+    const people: Record<string, { entry: SacramentEntry; name: string; group?: 'young-men' | 'young-women'; title?: string }> = {}
     for (const e of sorted) {
       const y = e.youthId ? youth.find((x) => x.id === e.youthId) : undefined
-      const name = y?.name ?? members.find((m) => m.id === e.memberId)?.name ?? e.details?.name ?? ''
-      if (['invocation', 'benediction', 'youth-speaker', 'adult-speaker', 'speaker'].includes(e.role)) people[e.id] = { entry: e, name, group: y?.group }
+      const member = members.find((m) => m.id === e.memberId)
+      const name = y?.name ?? member?.name ?? e.details?.name ?? ''
+      if (['invocation', 'benediction', 'youth-speaker', 'adult-speaker', 'speaker'].includes(e.role)) people[e.id] = { entry: e, name, group: y?.group, title: member?.title }
     }
     return people
   }, [sorted, youth, members])
@@ -242,12 +243,46 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
     releases: answers.releases ?? agenda.releases,
     sustainings: answers.sustainings ?? agenda.sustainings,
   }
+  // Brother or Sister is kept in the directory the first time it is chosen, so no one is asked twice.
+  const rememberTitle = async (memberId: string | undefined, title: string) => {
+    const m = members.find((x) => x.id === memberId)
+    if (!m || (title !== 'Brother' && title !== 'Sister') || m.title === title) return
+    await memberStore.save({ ...m, title })
+    onChange()
+  }
+  const listLines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean)
+  const directoryMatch = (line: string) => members.find((m) => m.name.toLowerCase() === nameOf(line).toLowerCase())
+  // With exactly one person on a list, their title is shown to be set: it comes from the directory when the name matches.
+  const titleFor = (k: 'releases' | 'sustainings') => {
+    const items = listLines(merged[k])
+    if (!isOne(items)) return undefined
+    const own = k === 'releases' ? answers.releaseTitle : answers.sustainTitle
+    return own ?? directoryMatch(items[0])?.title ?? ''
+  }
+  const releaseTitle = titleFor('releases')
+  const sustainTitle = titleFor('sustainings')
+  const titleToggle = (k: 'releases' | 'sustainings') => {
+    const value = k === 'releases' ? releaseTitle : sustainTitle
+    if (value === undefined) return null
+    const key = k === 'releases' ? 'releaseTitle' : 'sustainTitle'
+    return (
+      <label className="title-pick">
+        <select value={value} aria-label={`Brother or Sister for the one person ${k === 'releases' ? 'released' : 'sustained'}`}
+          onChange={(ev) => { set(key, ev.target.value); rememberTitle(directoryMatch(listLines(merged[k])[0])?.id, ev.target.value) }}>
+          <option value="">him/her</option>
+          {TITLES.slice(0, 2).map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <span>{k === 'releases' ? 'Released' : 'Sustained'}<small className="muted">for his/her wording</small></span>
+      </label>
+    )
+  }
   // A list that comes from the agenda: shows the agenda's items until it is edited here.
   const pulled = (k: keyof Pulled, label: string, hint: string) => (
     <>
       <label>{label}
         <textarea rows={3} value={merged[k]} placeholder={hint} onChange={(ev) => set(k, ev.target.value)} />
       </label>
+      {(k === 'releases' || k === 'sustainings') && titleToggle(k)}
       {answers[k] !== undefined && answers[k] !== agenda[k] && (
         <button type="button" className="link-btn" onClick={() => setAnswers({ ...answers, [k]: undefined })}>Use the agenda’s list again</button>
       )}
@@ -275,7 +310,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
   const fast = answers.fastSunday ?? fastDefault // a fast and testimony meeting, unless changed here
   const nameIn = (i: number) => (leaders[i] && leaders[i] !== ROLES[i].label ? leaders[i] : '')
   const dyslexic = answers.dyslexic ?? bishopConducting // on for the bishop unless someone turns it off
-  const standard = buildScript({ date, fastSunday: fast, conductorRole, counselors: { first: nameIn(1), second: nameIn(2) }, answers: { ...answers, ...merged, presiding }, conducting: ROLES.some((r) => r.label === conducting) ? '' : conducting, entries: sorted, people: named })
+  const standard = buildScript({ date, fastSunday: fast, conductorRole, counselors: { first: nameIn(1), second: nameIn(2) }, answers: { ...answers, ...merged, presiding, releaseTitle, sustainTitle }, conducting: ROLES.some((r) => r.label === conducting) ? '' : conducting, entries: sorted, people: named })
   const blocks = manual ?? standard
 
   // The browser names a saved PDF after the page title, so the title is the date and script while printing.
@@ -502,7 +537,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
             const isSpeaker = (e: SacramentEntry) => ['youth-speaker', 'adult-speaker', 'speaker'].includes(e.role)
             const personRow = (e: SacramentEntry) => {
               const n = named[e.id]
-              const chosen = answers.titles[e.id] ?? defaultTitle(n.name, n.group, e.details?.affiliation) ?? ''
+              const chosen = answers.titles[e.id] ?? defaultTitle(n.name, n.group, e.details?.affiliation, n.title) ?? ''
               if (changing === e.id) {
                 return (
                   <div className="change-row">
@@ -522,7 +557,7 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
               return (
                 <>
                   <label className="title-pick">
-                    <select value={chosen} onChange={(ev) => set('titles', { ...answers.titles, [e.id]: ev.target.value })} aria-label={`Title for ${n.name}`}>
+                    <select value={chosen} onChange={(ev) => { set('titles', { ...answers.titles, [e.id]: ev.target.value }); rememberTitle(e.memberId, ev.target.value) }} aria-label={`Title for ${n.name}`}>
                       <option value=""> </option>
                       {TITLES.map((t) => <option key={t} value={t}>{t}</option>)}
                       {isSpeaker(e) && <option value={YOUTH_SPEAKER}>{YOUTH_SPEAKER}</option>}

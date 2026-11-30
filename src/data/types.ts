@@ -41,6 +41,7 @@ export const EVENT_TYPES: Record<EventType, string> = {
 export interface Member {
   id: string
   name: string
+  title?: 'Brother' | 'Sister' // set once in the directory; the script uses it for titles and for him/her
 }
 
 // Everything that can appear in a sacrament meeting program. 'speaker' is how speakers were recorded before
