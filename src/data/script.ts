@@ -258,7 +258,7 @@ export function buildScript(input: ScriptInput): Block[] {
     kind: 'say',
     text:
       `Brothers and Sisters, we welcome you to the sacrament meeting of the ${WARD_NAME} Ward. ` +
-      `${intro} We welcome any new members or visitors that are here with us. ` +
+      `${intro} We welcome any new members or visitors that are here with us today, as well as those that are tuning in online today. ` +
       `Thank you for worshiping our Savior, Jesus Christ with us today.`,
   })
 
@@ -382,7 +382,7 @@ export function buildScript(input: ScriptInput): Block[] {
     out.push({ kind: 'cue', text: 'Bishopric member stands up after the sacrament' })
     out.push({ kind: 'say', text: 'Thank you. Today is our primary program and we\u2019re excited to hear from the primary children. We invite the primary children and their teachers and leaders to come to the stand at this time.' })
   } else {
-    const items = program.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'musical', 'choir'].includes(e.role))
+    const items = program.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'intermediate', 'musical', 'choir'].includes(e.role))
     out.push({ kind: 'heading', text: speakersHeading })
     if (!items.length) {
       out.push({ kind: 'cue', text: 'No speakers or music on the program yet' })
@@ -393,7 +393,10 @@ export function buildScript(input: ScriptInput): Block[] {
         const thanks = i === 0 ? 'Thank you. ' : ''
         const prev = items[i - 1]
         let line: string
-        if (!isSpeakerRole(e.role)) {
+        if (e.role === 'intermediate') {
+          const h: HymnAnswer = { number: e.details?.number ?? '', title: e.details?.title ?? '' }
+          line = `We will ${i === 0 ? 'now' : 'then'} sing the intermediate hymn, ${hymnText(h)}.`
+        } else if (!isSpeakerRole(e.role)) {
           const title = e.details?.title?.trim()
           const who = e.role === 'choir' ? 'our Ward Choir' : e.details?.performers?.trim() || '[Performer(s)]'
           line = `We will ${i === 0 ? 'now' : 'then'} have a special musical number${title ? `, \u201c${title}\u201d,` : ''} performed by ${who}.`
@@ -405,6 +408,8 @@ export function buildScript(input: ScriptInput): Block[] {
           // The previous speaker has just been named, so this is the second mention of them.
           const before = said(input, prev, seen)
           line = `Following ${before}, we'll hear from ${said(input, e, seen)}.`
+        } else if (prev.role === 'intermediate') {
+          line = `Following the hymn, we'll hear from ${said(input, e, seen)}.`
         } else {
           line = `Following the musical number, we'll hear from ${said(input, e, seen)}.`
         }

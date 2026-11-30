@@ -46,7 +46,7 @@ export interface Member {
 // Everything that can appear in a sacrament meeting program. 'speaker' is how speakers were recorded before
 // youth and adult speakers were separated; it still displays as "Speaker".
 export type SacramentRole =
-  | 'invocation' | 'benediction' | 'youth-speaker' | 'adult-speaker' | 'hymn' | 'musical' | 'choir' | 'speaker'
+  | 'invocation' | 'benediction' | 'youth-speaker' | 'adult-speaker' | 'hymn' | 'intermediate' | 'musical' | 'choir' | 'speaker'
 
 export interface SacramentEntry {
   id: string

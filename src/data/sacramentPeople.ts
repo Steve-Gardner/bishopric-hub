@@ -27,7 +27,7 @@ export function conflictFor(entries: SacramentEntry[], who: Who, ignoreId?: stri
   return entries.find((e) => e.id !== ignoreId && (who.memberId ? e.memberId === who.memberId : who.youthId ? e.youthId === who.youthId : false))
 }
 
-const PARTS: SacramentRole[] = ['youth-speaker', 'adult-speaker', 'speaker', 'musical', 'choir']
+const PARTS: SacramentRole[] = ['youth-speaker', 'adult-speaker', 'speaker', 'intermediate', 'musical', 'choir']
 
 // A new entry placed where it belongs in the program: an opening prayer after the first hymn, a closing prayer
 // last, and a speaker after the last speaker or musical number already there (or, when there are none, before the

@@ -67,8 +67,8 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
   const [agenda, setAgenda] = useState<Pulled>({ announcements: '', releases: '', sustainings: '' })
   const loaded = useRef(false)
   const [musicPeople, setMusicPeople] = useState<{ organists: string[]; leaders: string[] }>({ organists: [], leaders: [] }) // kept in Setup
-  const [musicType, setMusicType] = useState<'musical' | 'choir'>('musical')
-  const [music, setMusic] = useState({ performers: '', title: '' })
+  const [musicType, setMusicType] = useState<'musical' | 'choir' | 'intermediate'>('musical')
+  const [music, setMusic] = useState({ performers: '', title: '', number: '' })
   const [addingMusic, setAddingMusic] = useState(false)
   const [hosed, setHosed] = useState(false) // the whole bishopric is away
   // Adding, swapping or removing a speaker or prayer here changes the Sacrament program itself.
@@ -141,17 +141,18 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
   if (!answers) return null
 
   // Musical numbers and speakers can be put in any order; prayers stay first and last.
-  const movable = sorted.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'musical', 'choir'].includes(e.role))
+  const movable = sorted.filter((e) => ['youth-speaker', 'adult-speaker', 'speaker', 'intermediate', 'musical', 'choir'].includes(e.role))
   const opening = sorted.find((e) => e.role === 'invocation')
   const closing = sorted.find((e) => e.role === 'benediction')
-  const canAddMusic = music.title.trim() !== '' || (musicType === 'musical' && music.performers.trim() !== '')
+  const canAddMusic = musicType === 'intermediate' ? music.title.trim() !== '' || music.number.trim() !== '' : music.title.trim() !== '' || (musicType === 'musical' && music.performers.trim() !== '')
   const addMusic = async () => {
     if (!canAddMusic) return
     const details: Record<string, string> = {}
     if (music.title.trim()) details.title = music.title.trim()
-    if (music.performers.trim()) details[musicType === 'choir' ? 'director' : 'performers'] = music.performers.trim()
+    if (musicType === 'intermediate' && music.number.trim()) details.number = music.number.trim().replace(/^#/, '')
+    if (musicType !== 'intermediate' && music.performers.trim()) details[musicType === 'choir' ? 'director' : 'performers'] = music.performers.trim()
     await sacramentStore.save({ id: crypto.randomUUID(), date, role: musicType, order: nextOrder(entries), details })
-    setMusic({ performers: '', title: '' })
+    setMusic({ performers: '', title: '', number: '' })
     setAddingMusic(false)
     onChange()
   }
@@ -400,8 +401,8 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
           {hymn('openingHymn', 'Opening hymn')}
           {hymn('sacramentHymn', 'Sacrament hymn')}
           {hymn('closingHymn', 'Closing hymn')}
-          <h4 className="wiz-sub">Musical numbers</h4>
-          {sorted.filter((e) => e.role === 'musical' || e.role === 'choir').map((e) => (
+          <h4 className="wiz-sub">Musical numbers and intermediate hymn</h4>
+          {sorted.filter((e) => e.role === 'musical' || e.role === 'choir' || e.role === 'intermediate').map((e) => (
             <div className="music-row" key={e.id}>
               <span><strong>{describeEntry(e).headline}</strong> <small className="muted">{describeEntry(e).label}{describeEntry(e).sub ? ` · ${describeEntry(e).sub}` : ''}</small></span>
               <button type="button" className="danger" aria-label={`Remove ${describeEntry(e).headline}`} onClick={() => removeEntry(e)}>✕</button>
@@ -410,22 +411,27 @@ export default function ScriptSheet({ date, entries, members, youth, conducting,
           {addingMusic ? (
             <div className="music-form">
               <label>Kind
-                <select value={musicType} onChange={(ev) => setMusicType(ev.target.value as 'musical' | 'choir')}>
+                <select value={musicType} onChange={(ev) => setMusicType(ev.target.value as 'musical' | 'choir' | 'intermediate')}>
                   <option value="musical">Special Musical Number</option>
                   <option value="choir">Ward Choir Number</option>
+                  <option value="intermediate">Intermediate Hymn</option>
                 </select>
               </label>
-              <label>{musicType === 'choir' ? 'Director (optional)' : 'Performer(s)'}
-                <input value={music.performers} onChange={(ev) => setMusic({ ...music, performers: ev.target.value })} />
-              </label>
-              <label>Song Title<input value={music.title} onChange={(ev) => setMusic({ ...music, title: ev.target.value })} /></label>
+              {musicType === 'intermediate' ? (
+                <label>Hymn number<input value={music.number} placeholder="e.g. 85" onChange={(ev) => setMusic({ ...music, number: ev.target.value })} /></label>
+              ) : (
+                <label>{musicType === 'choir' ? 'Director (optional)' : 'Performer(s)'}
+                  <input value={music.performers} onChange={(ev) => setMusic({ ...music, performers: ev.target.value })} />
+                </label>
+              )}
+              <label>{musicType === 'intermediate' ? 'Hymn title' : 'Song Title'}<input value={music.title} onChange={(ev) => setMusic({ ...music, title: ev.target.value })} /></label>
               <div className="row actions">
                 <button type="button" className="primary" disabled={!canAddMusic} onClick={addMusic}>Add</button>
-                <button type="button" onClick={() => { setAddingMusic(false); setMusic({ performers: '', title: '' }) }}>Cancel</button>
+                <button type="button" onClick={() => { setAddingMusic(false); setMusic({ performers: '', title: '', number: '' }) }}>Cancel</button>
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setAddingMusic(true)}>+ Add Musical Number</button>
+            <button type="button" onClick={() => setAddingMusic(true)}>+ Add Musical Number or Intermediate Hymn</button>
           )}
 
           <h3 className="wiz-section">Callings</h3>

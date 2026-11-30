@@ -35,6 +35,10 @@ export const ENTRY_TYPES: EntryType[] = [
     fields: [{ key: 'number', label: 'Hymn number', placeholder: 'e.g. 85' }, { key: 'title', label: 'Title' }],
   },
   {
+    role: 'intermediate', label: 'Intermediate Hymn', atLeastOne: ['number', 'title'],
+    fields: [{ key: 'number', label: 'Hymn number', placeholder: 'e.g. 85' }, { key: 'title', label: 'Title' }],
+  },
+  {
     role: 'musical', label: 'Special Musical Number', atLeastOne: ['performers', 'title'],
     fields: [{ key: 'performers', label: 'Performer(s)' }, { key: 'title', label: 'Title' }],
   },
@@ -73,7 +77,8 @@ export function describeEntry(entry: Pick<SacramentEntry, 'role' | 'details'>, n
   const d = entry.details ?? {}
   const label = ROLE_LABEL[entry.role] ?? entry.role
   switch (entry.role) {
-    case 'hymn': {
+    case 'hymn':
+    case 'intermediate': {
       const head = [d.number ? `#${d.number}` : '', d.title ?? ''].filter(Boolean).join(' ')
       return { headline: head || label, label }
     }
@@ -91,7 +96,7 @@ export function describeEntry(entry: Pick<SacramentEntry, 'role' | 'details'>, n
 
 // Where entries without an explicit place go: a plain, familiar order for older records.
 const LEGACY_RANK: Record<SacramentRole, number> = {
-  invocation: 0, hymn: 5, 'youth-speaker': 10, 'adult-speaker': 11, speaker: 12, musical: 15, choir: 16, benediction: 20,
+  invocation: 0, hymn: 5, intermediate: 14, 'youth-speaker': 10, 'adult-speaker': 11, speaker: 12, musical: 15, choir: 16, benediction: 20,
 }
 
 export const entryOrder = (e: Pick<SacramentEntry, 'role' | 'order'>): number => e.order ?? LEGACY_RANK[e.role] ?? 50
